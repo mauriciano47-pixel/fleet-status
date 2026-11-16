@@ -113,3 +113,11 @@ test('13. Consola de Logs en Vivo: Debe renderizar stream y controles de exporta
   assert.match(appCode, /function appendLiveLog\(/, 'app.js debe implementar appendLiveLog');
   assert.match(appCode, /runFleetProbe\(/, 'app.js debe ejecutar sondeo automático y manual');
 });
+
+test('14. Resiliencia de Sondeo de Red: Timeout de 5500ms y soporte de conmutación a espejo CDN', async () => {
+  const fs = await import('node:fs');
+  const appCode = fs.readFileSync('./app.js', 'utf8');
+  assert.match(appCode, /probeUrl\(/, 'app.js debe implementar sondeo modular con probeUrl');
+  assert.match(appCode, /5500/, 'app.js debe configurar un timeout resiliente de 5500ms para evitar falsos positivos');
+  assert.match(appCode, /mirrorUrl/, 'app.js debe soportar conmutación a espejo CDN ante fallos o latencias frías');
+});

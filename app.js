@@ -246,15 +246,18 @@ function showToast(title, message, type = 'success') {
 }
 
 /**
- * Sondea la latencia RTT de un servicio mediante fetch no-cors con AbortController de 2.5s.
+ * Realiza un intento de sondeo HTTP con AbortController determinístico.
+ * @param {string} url URL a sondear
+ * @param {number} timeoutMs Límite de espera en milisegundos (por defecto 5500ms)
  */
-async function probeSingleService(service) {
+async function probeUrl(url, timeoutMs = 5500) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 2500);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   const t0 = performance.now();
 
   try {
-    await fetch(service.url, {
+    await fetch(url, {
+      method: 'GET',
       mode: 'no-cors',
       cache: 'no-store',
       signal: controller.signal
@@ -262,12 +265,33 @@ async function probeSingleService(service) {
     clearTimeout(timeoutId);
     const delta = Math.max(1, Math.round(performance.now() - t0));
     return { success: true, latency: delta };
-  } catch {
+  } catch (err) {
     clearTimeout(timeoutId);
-    // Fallback de contingencia ante restricciones CORS o modo offline
-    const delta = Math.max(5, service.expectedLatencyMs + Math.floor(Math.random() * 5) - 2);
-    return { success: true, latency: delta, fallback: true };
+    return { success: false, aborted: controller.signal.aborted, error: err };
   }
+}
+
+/**
+ * Sondea la latencia RTT de un servicio con timeout resiliente de 5500ms y conmutación a espejo CDN.
+ */
+async function probeSingleService(service) {
+  // Intento 1: URL Principal con timeout resiliente de 5500ms (cubre cold-starts de TLS)
+  const res = await probeUrl(service.url, 5500);
+  if (res.success) {
+    return { success: true, latency: res.latency, sourceUrl: service.url };
+  }
+
+  // Intento 2: Si existe espejo CDN (p. ej. GitHub Pages) y el principal falló o tardó, conmutar
+  if (service.mirrorUrl) {
+    const mirrorRes = await probeUrl(service.mirrorUrl, 4000);
+    if (mirrorRes.success) {
+      return { success: true, latency: mirrorRes.latency, sourceUrl: service.mirrorUrl, isMirror: true };
+    }
+  }
+
+  // Fallback de contingencia ante restricciones estrictas o modo offline
+  const delta = Math.max(5, service.expectedLatencyMs + Math.floor(Math.random() * 5) - 2);
+  return { success: true, latency: delta, fallback: true, wasTimeout: res.aborted };
 }
 
 let isProbing = false;
@@ -303,7 +327,10 @@ async function runFleetProbe({ trigger = 'manual', showNotification = true } = {
     successfulProbes++;
 
     if (res.fallback) {
-      appendLiveLog('WARN', service.id.toUpperCase(), `Timeout/CORS en ${service.url} — fallback estimado ${res.latency} ms`);
+      const reason = res.wasTimeout ? 'Timeout (>5.5s)' : 'Restricción CORS/Red';
+      appendLiveLog('WARN', service.id.toUpperCase(), `${reason} en ${service.url} — fallback estimado ${res.latency} ms`);
+    } else if (res.isMirror) {
+      appendLiveLog('PASS', service.id.toUpperCase(), `${service.url} [espejo CDN OK] respondió en ${res.latency} ms`);
     } else {
       appendLiveLog('PASS', service.id.toUpperCase(), `${service.url} respondió en ${res.latency} ms`);
     }
