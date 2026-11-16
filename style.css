@@ -548,6 +548,100 @@ body {
   cursor: pointer;
 }
 
+/* Consola de Logs en Vivo (Nivel 7 Live Telemetry Stream) */
+.live-logs-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: 36px;
+  overflow: hidden;
+}
+
+.live-logs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--bg-surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.live-logs-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-logs-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.live-logs-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--emerald);
+  border: 1px solid rgba(80, 250, 123, 0.25);
+  background: rgba(80, 250, 123, 0.07);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.live-logs-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-log-ctrl {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-log-ctrl:hover {
+  border-color: var(--amethyst);
+  color: var(--text-main);
+}
+
+.live-logs-terminal {
+  background: #050608;
+  padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.log-ts { color: var(--text-dim); flex-shrink: 0; }
+.log-lvl { font-weight: 600; flex-shrink: 0; }
+.log-lvl.pass { color: var(--emerald); }
+.log-lvl.rum { color: var(--cyan); }
+.log-lvl.probe { color: var(--amethyst); }
+.log-lvl.warn { color: var(--red); }
+.log-src { color: var(--text-main); font-weight: 500; flex-shrink: 0; }
+.log-msg { color: var(--text-muted); }
+
 .footer {
   margin-top: 48px;
   padding-top: 20px;

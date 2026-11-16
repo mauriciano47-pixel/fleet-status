@@ -114,6 +114,24 @@
       </div>
     </section>
 
+    <!-- Consola de Registro de Flujo y Logs en Vivo -->
+    <section class="live-logs-section" aria-labelledby="sec-live-logs">
+      <div class="live-logs-header">
+        <div class="live-logs-title-wrap">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <h2 class="live-logs-title" id="sec-live-logs">Registro de Flujo &amp; Logs en Vivo</h2>
+          <span class="live-logs-badge">STREAM ACTIVO</span>
+        </div>
+        <div class="live-logs-actions">
+          <button type="button" class="btn-log-ctrl" id="btn-export-logs" aria-label="Descargar logs en vivo">Exportar JSON</button>
+          <button type="button" class="btn-log-ctrl" id="btn-clear-logs" aria-label="Limpiar consola de logs">Limpiar</button>
+        </div>
+      </div>
+      <div class="live-logs-terminal" id="live-logs-container" role="log" aria-live="polite" aria-label="Flujo de eventos y latencias en tiempo real">
+        <!-- Eventos poblados dinámicamente por app.js -->
+      </div>
+    </section>
+
     <!-- Lista de Servicios de la Flota -->
     <section aria-labelledby="sec-services">
       <h2 class="section-title" id="sec-services">

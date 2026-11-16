@@ -6,12 +6,85 @@ document.addEventListener('DOMContentLoaded', () => {
   renderServices();
   renderIncidents();
   setupEventListeners();
+  initLiveLogStream();
 
   // Escuchar evento load para actualizar métricas Navigation Timing exactas
   window.addEventListener('load', () => {
-    setTimeout(renderRUMMetrics, 150);
+    setTimeout(() => {
+      renderRUMMetrics();
+      logRUMSnapshot();
+      runFleetProbe({ trigger: 'auto', showNotification: false });
+    }, 180);
   });
 });
+
+const liveLogsBuffer = [];
+
+function appendLiveLog(level, source, message) {
+  const ts = new Date().toLocaleTimeString('es-CL');
+  const entry = { ts, level, source, message };
+  liveLogsBuffer.push(entry);
+  if (liveLogsBuffer.length > 80) liveLogsBuffer.shift();
+
+  const container = document.getElementById('live-logs-container');
+  if (!container) return;
+
+  const row = document.createElement('div');
+  row.className = 'log-line';
+
+  const tsEl = document.createElement('span');
+  tsEl.className = 'log-ts';
+  tsEl.textContent = `[${ts}]`;
+
+  const lvlEl = document.createElement('span');
+  const normLvl = String(level || 'PROBE').toLowerCase();
+  lvlEl.className = `log-lvl ${['pass', 'rum', 'probe', 'warn'].includes(normLvl) ? normLvl : 'probe'}`;
+  lvlEl.textContent = `[${String(level || 'PROBE').toUpperCase()}]`;
+
+  const srcEl = document.createElement('span');
+  srcEl.className = 'log-src';
+  srcEl.textContent = `[${source}]`;
+
+  const msgEl = document.createElement('span');
+  msgEl.className = 'log-msg';
+  msgEl.textContent = message;
+
+  row.append(tsEl, lvlEl, srcEl, msgEl);
+  container.appendChild(row);
+
+  while (container.children.length > 80) {
+    container.removeChild(container.firstChild);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+function logRUMSnapshot() {
+  if (typeof window !== 'undefined' && window.__VGUARD_RUM__) {
+    const s = window.__VGUARD_RUM__.getCurrentSession();
+    const t = (s && s.timings) || {};
+    appendLiveLog(
+      'RUM',
+      'BROWSER',
+      `Sesión ${s.sessionId} | TTFB: ${t.ttfbMs ?? '--'}ms | DOM: ${t.domReadyMs ?? '--'}ms | Carga: ${t.pageLoadMs ?? '--'}ms | Errores: ${(s.errors || []).length}`
+    );
+    const history = window.__VGUARD_RUM__.getMetrics();
+    if (Array.isArray(history) && history.length > 0) {
+      appendLiveLog('RUM', 'STORAGE', `${history.length} registro(s) de telemetría local indexados en cliente.`);
+    }
+  }
+}
+
+function initLiveLogStream() {
+  appendLiveLog('PROBE', 'FOUNDRY', 'Monitor L7+ iniciado. Esperando lecturas Navigation Timing y sondeo Edge CDN...');
+  window.addEventListener('error', (ev) => {
+    appendLiveLog('WARN', 'RUNTIME', ev.message || 'Excepción JavaScript detectada');
+    renderRUMMetrics();
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    appendLiveLog('WARN', 'PROMISE', String(ev.reason || 'Promesa rechazada no manejada'));
+    renderRUMMetrics();
+  });
+}
 
 function renderKPICards() {
   const globalSLA = calculateGlobalSLA(FLEET_SERVICES);
@@ -197,9 +270,90 @@ async function probeSingleService(service) {
   }
 }
 
+let isProbing = false;
+
+async function runFleetProbe({ trigger = 'manual', showNotification = true } = {}) {
+  if (isProbing) return;
+  isProbing = true;
+  const btn = document.getElementById('btn-probe-now');
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.remove('success');
+    btn.classList.add('probing');
+  }
+
+  appendLiveLog('PROBE', 'CDN-EDGE', `Iniciando sondeo en vivo (${trigger === 'auto' ? 'arranque automático' : 'solicitud manual'}) sobre ${FLEET_SERVICES.length} nodos...`);
+
+  let totalLatency = 0;
+  let successfulProbes = 0;
+  let completedCount = 0;
+
+  for (const service of FLEET_SERVICES) {
+    completedCount++;
+    if (btn) btn.textContent = `Sondeando (${completedCount}/${FLEET_SERVICES.length})...`;
+
+    const latEl = document.getElementById(`latency-${service.id}`);
+    if (latEl) {
+      latEl.textContent = 'Midiendo...';
+      latEl.classList.remove('latency-updated');
+    }
+
+    const res = await probeSingleService(service);
+    totalLatency += res.latency;
+    successfulProbes++;
+
+    if (res.fallback) {
+      appendLiveLog('WARN', service.id.toUpperCase(), `Timeout/CORS en ${service.url} — fallback estimado ${res.latency} ms`);
+    } else {
+      appendLiveLog('PASS', service.id.toUpperCase(), `${service.url} respondió en ${res.latency} ms`);
+    }
+
+    if (latEl) {
+      latEl.textContent = `${res.latency} ms`;
+      latEl.classList.add('latency-updated');
+      setTimeout(() => latEl.classList.remove('latency-updated'), 1500);
+    }
+  }
+
+  const avgLatency = Math.round(totalLatency / FLEET_SERVICES.length);
+  const nowTime = new Date().toLocaleTimeString('es-CL');
+
+  const stampEl = document.getElementById('last-probe-time');
+  if (stampEl) {
+    stampEl.innerHTML = `Sondeo en vivo: <strong>${nowTime}</strong> • <strong>${successfulProbes}/${FLEET_SERVICES.length} Online</strong> • Latencia promedio: <strong>${avgLatency} ms</strong>`;
+  }
+
+  appendLiveLog('PASS', 'SUMMARY', `Flota ${successfulProbes}/${FLEET_SERVICES.length} verificada • Promedio global: ${avgLatency} ms`);
+
+  if (btn) {
+    btn.classList.remove('probing');
+    btn.classList.add('success');
+    btn.textContent = `Sondeo OK (${successfulProbes}/${FLEET_SERVICES.length})`;
+  }
+
+  if (showNotification) {
+    showToast(
+      'Sondeo de Red Completado con Éxito',
+      `${successfulProbes}/${FLEET_SERVICES.length} aplicaciones operacionales. Latencia promedio: ${avgLatency} ms.`,
+      'success'
+    );
+  }
+
+  setTimeout(() => {
+    if (btn) {
+      btn.classList.remove('success');
+      btn.disabled = false;
+      btn.textContent = 'Probar Latencia Ahora';
+    }
+    isProbing = false;
+  }, 1500);
+}
+
 function setupEventListeners() {
   const btn = document.getElementById('btn-probe-now');
   const toastClose = document.getElementById('toast-close');
+  const clearBtn = document.getElementById('btn-clear-logs');
+  const exportBtn = document.getElementById('btn-export-logs');
 
   if (toastClose) {
     toastClose.addEventListener('click', () => {
@@ -211,65 +365,28 @@ function setupEventListeners() {
     });
   }
 
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      liveLogsBuffer.length = 0;
+      const container = document.getElementById('live-logs-container');
+      if (container) container.innerHTML = '';
+      appendLiveLog('PROBE', 'SYSTEM', 'Consola reiniciada por operador.');
+    });
+  }
+
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(liveLogsBuffer, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fleet-logs-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      appendLiveLog('RUM', 'EXPORT', `Exportados ${liveLogsBuffer.length} eventos en JSON.`);
+    });
+  }
+
   if (!btn) return;
-
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    btn.classList.remove('success');
-    btn.classList.add('probing');
-
-    let totalLatency = 0;
-    let successfulProbes = 0;
-    let completedCount = 0;
-
-    for (const service of FLEET_SERVICES) {
-      completedCount++;
-      btn.innerHTML = `<span>⏳ Sondeando (${completedCount}/${FLEET_SERVICES.length})...</span>`;
-
-      const latEl = document.getElementById(`latency-${service.id}`);
-      if (latEl) {
-        latEl.textContent = 'Midiendo...';
-        latEl.classList.remove('latency-updated');
-      }
-
-      const res = await probeSingleService(service);
-      totalLatency += res.latency;
-      successfulProbes++;
-
-      if (latEl) {
-        latEl.textContent = `${res.latency} ms`;
-        latEl.classList.add('latency-updated');
-        // Quitar la clase de animación tras completarse
-        setTimeout(() => latEl.classList.remove('latency-updated'), 1500);
-      }
-    }
-
-    const avgLatency = Math.round(totalLatency / FLEET_SERVICES.length);
-    const nowTime = new Date().toLocaleTimeString('es-CL');
-
-    // Actualizar indicador bajo el título principal
-    const stampEl = document.getElementById('last-probe-time');
-    if (stampEl) {
-      stampEl.innerHTML = `🟢 Sondeo en vivo: <strong>${nowTime}</strong> • <strong>${successfulProbes}/${FLEET_SERVICES.length} Online</strong> • Latencia promedio: <strong>${avgLatency} ms</strong>`;
-    }
-
-    // Botón en estado de éxito verificado
-    btn.classList.remove('probing');
-    btn.classList.add('success');
-    btn.innerHTML = `<span>✅ ¡Sondeo Exitoso! (${successfulProbes}/${FLEET_SERVICES.length})</span>`;
-
-    // Disparar Notificación Toast visual
-    showToast(
-      'Sondeo de Red Completado con Éxito',
-      `${successfulProbes}/${FLEET_SERVICES.length} aplicaciones operacionales. Latencia global promedio: ${avgLatency} ms (Óptimo Edge).`,
-      'success'
-    );
-
-    // Restaurar botón al estado inicial tras 3.5 segundos
-    setTimeout(() => {
-      btn.classList.remove('success');
-      btn.disabled = false;
-      btn.innerHTML = '<span>⚡ Probar Latencia Ahora</span>';
-    }, 3500);
-  });
+  btn.addEventListener('click', () => runFleetProbe({ trigger: 'manual', showNotification: true }));
 }

@@ -102,3 +102,14 @@ test('12. HUD de Telemetría RUM en Vivo: Debe contener los 4 indicadores clave 
   assert.match(html, /id="rum-health"/, 'Debe incluir indicador de salud');
   assert.match(html, /rumBeacon\.js/, 'Debe enlazar la baliza RUM');
 });
+
+test('13. Consola de Logs en Vivo: Debe renderizar stream y controles de exportación/limpieza', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('./index.html', 'utf8');
+  const appCode = fs.readFileSync('./app.js', 'utf8');
+  assert.match(html, /id="live-logs-container"/, 'Debe incluir contenedor de logs en vivo');
+  assert.match(html, /id="btn-clear-logs"/, 'Debe incluir control limpiar consola');
+  assert.match(html, /id="btn-export-logs"/, 'Debe incluir control exportar JSON');
+  assert.match(appCode, /function appendLiveLog\(/, 'app.js debe implementar appendLiveLog');
+  assert.match(appCode, /runFleetProbe\(/, 'app.js debe ejecutar sondeo automático y manual');
+});
