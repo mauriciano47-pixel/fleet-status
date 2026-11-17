@@ -590,6 +590,31 @@ body {
   border-radius: var(--radius-full);
 }
 
+.live-logs-badge.paused {
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.pulse-dot.stream-breathing {
+  animation: streamPulse 2.2s ease-in-out infinite;
+}
+
+.pulse-dot.paused {
+  animation: none;
+  background: var(--text-dim);
+}
+
+@keyframes streamPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.btn-log-ctrl.active-stream {
+  border-color: rgba(80, 250, 123, 0.3);
+  color: var(--emerald);
+}
+
 .live-logs-actions {
   display: flex;
   gap: 8px;

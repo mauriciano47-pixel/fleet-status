@@ -8,12 +8,13 @@ document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
   initLiveLogStream();
 
-  // Escuchar evento load para actualizar métricas Navigation Timing exactas
+  // Escuchar evento load para actualizar métricas Navigation Timing exactas e iniciar flujo continuo
   window.addEventListener('load', () => {
-    setTimeout(() => {
+    setTimeout(async () => {
       renderRUMMetrics();
       logRUMSnapshot();
-      runFleetProbe({ trigger: 'auto', showNotification: false });
+      await runFleetProbe({ trigger: 'auto', showNotification: false });
+      startContinuousStream();
     }, 180);
   });
 });
@@ -295,6 +296,62 @@ async function probeSingleService(service) {
 }
 
 let isProbing = false;
+const STREAM_CYCLE_SEC = 20;
+let streamCountdown = STREAM_CYCLE_SEC;
+let streamPaused = false;
+let streamIntervalId = null;
+
+function updateStreamUI(labelOverride) {
+  const statusEl = document.getElementById('live-stream-status');
+  const dotEl = document.getElementById('live-stream-dot');
+  const toggleBtn = document.getElementById('btn-toggle-stream');
+
+  if (statusEl) {
+    statusEl.textContent = labelOverride || (streamPaused ? 'PAUSADO' : `FLUJO ACTIVO • ${streamCountdown}s`);
+    statusEl.classList.toggle('paused', streamPaused);
+  }
+  if (dotEl) {
+    dotEl.classList.toggle('paused', streamPaused);
+    dotEl.classList.toggle('stream-breathing', !streamPaused);
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = streamPaused ? 'Reanudar Flujo' : 'Pausar Flujo';
+    toggleBtn.classList.toggle('active-stream', !streamPaused);
+  }
+}
+
+function startContinuousStream() {
+  if (streamIntervalId) clearInterval(streamIntervalId);
+  streamCountdown = STREAM_CYCLE_SEC;
+  updateStreamUI();
+
+  window.addEventListener('online', () => {
+    appendLiveLog('PASS', 'NET', 'Conectividad de red restaurada. Re-sondeando flota...');
+    if (!streamPaused) runFleetProbe({ trigger: 'reconexión', showNotification: false });
+  });
+  window.addEventListener('offline', () => {
+    appendLiveLog('WARN', 'NET', 'Navegador fuera de línea. Modo Offline-First activo.');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !streamPaused) {
+      renderRUMMetrics();
+      streamCountdown = 3;
+      updateStreamUI('REANUDANDO • 3s');
+    }
+  });
+
+  streamIntervalId = setInterval(async () => {
+    if (streamPaused || isProbing || document.visibilityState === 'hidden') return;
+    streamCountdown -= 1;
+    if (streamCountdown <= 0) {
+      updateStreamUI('SONDEANDO...');
+      await runFleetProbe({ trigger: 'ciclo-20s', showNotification: false });
+      renderRUMMetrics();
+      streamCountdown = STREAM_CYCLE_SEC;
+    }
+    updateStreamUI();
+  }, 1000);
+}
 
 async function runFleetProbe({ trigger = 'manual', showNotification = true } = {}) {
   if (isProbing) return;
@@ -306,7 +363,7 @@ async function runFleetProbe({ trigger = 'manual', showNotification = true } = {
     btn.classList.add('probing');
   }
 
-  appendLiveLog('PROBE', 'CDN-EDGE', `Iniciando sondeo en vivo (${trigger === 'auto' ? 'arranque automático' : 'solicitud manual'}) sobre ${FLEET_SERVICES.length} nodos...`);
+  appendLiveLog('PROBE', 'CDN-EDGE', `Iniciando sondeo en vivo (${trigger}) sobre ${FLEET_SERVICES.length} nodos...`);
 
   let totalLatency = 0;
   let successfulProbes = 0;
@@ -381,6 +438,19 @@ function setupEventListeners() {
   const toastClose = document.getElementById('toast-close');
   const clearBtn = document.getElementById('btn-clear-logs');
   const exportBtn = document.getElementById('btn-export-logs');
+  const toggleBtn = document.getElementById('btn-toggle-stream');
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      streamPaused = !streamPaused;
+      updateStreamUI();
+      appendLiveLog(
+        streamPaused ? 'WARN' : 'PASS',
+        'STREAM',
+        streamPaused ? 'Flujo continuo pausado por operador.' : 'Flujo continuo reanudado (ciclo 20s).'
+      );
+    });
+  }
 
   if (toastClose) {
     toastClose.addEventListener('click', () => {

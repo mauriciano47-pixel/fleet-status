@@ -118,11 +118,12 @@
     <section class="live-logs-section" aria-labelledby="sec-live-logs">
       <div class="live-logs-header">
         <div class="live-logs-title-wrap">
-          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="pulse-dot stream-breathing" id="live-stream-dot" aria-hidden="true"></span>
           <h2 class="live-logs-title" id="sec-live-logs">Registro de Flujo &amp; Logs en Vivo</h2>
-          <span class="live-logs-badge">STREAM ACTIVO</span>
+          <span class="live-logs-badge" id="live-stream-status">FLUJO ACTIVO • 20s</span>
         </div>
         <div class="live-logs-actions">
+          <button type="button" class="btn-log-ctrl active-stream" id="btn-toggle-stream" aria-label="Pausar o reanudar flujo continuo">Pausar Flujo</button>
           <button type="button" class="btn-log-ctrl" id="btn-export-logs" aria-label="Descargar logs en vivo">Exportar JSON</button>
           <button type="button" class="btn-log-ctrl" id="btn-clear-logs" aria-label="Limpiar consola de logs">Limpiar</button>
         </div>

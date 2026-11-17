@@ -114,6 +114,17 @@ test('13. Consola de Logs en Vivo: Debe renderizar stream y controles de exporta
   assert.match(appCode, /runFleetProbe\(/, 'app.js debe ejecutar sondeo automático y manual');
 });
 
+test('15. Flujo Continuo 24/7: Ciclo autónomo, botón Pausar/Reanudar y manejo de visibilidad', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('./index.html', 'utf8');
+  const appCode = fs.readFileSync('./app.js', 'utf8');
+  assert.match(html, /id="btn-toggle-stream"/, 'Debe incluir botón Pausar/Reanudar flujo');
+  assert.match(html, /id="live-stream-status"/, 'Debe incluir badge de cuenta regresiva del flujo');
+  assert.match(appCode, /function startContinuousStream\(/, 'app.js debe implementar startContinuousStream');
+  assert.match(appCode, /visibilitychange/, 'Debe respetar visibilidad de pestaña');
+  assert.match(appCode, /setInterval\(/, 'Debe mantener ciclo continuo con setInterval');
+});
+
 test('14. Resiliencia de Sondeo de Red: Timeout de 5500ms y soporte de conmutación a espejo CDN', async () => {
   const fs = await import('node:fs');
   const appCode = fs.readFileSync('./app.js', 'utf8');
