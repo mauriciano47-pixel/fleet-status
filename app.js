@@ -1,4 +1,5 @@
 import { FLEET_SERVICES, INCIDENT_LOG, calculateGlobalSLA } from './js/servicesData.js';
+import { refreshCambioyaPulse } from './js/cambioyaPulse.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   renderKPICards();
@@ -14,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderRUMMetrics();
       logRUMSnapshot();
       await runFleetProbe({ trigger: 'auto', showNotification: false });
+      refreshCambioyaPulse(appendLiveLog);
       startContinuousStream();
     }, 180);
   });
