@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Centro de TelemetrÃ­a â€” Radar Sonar 24/7 Pro CNC">
+  <defs>
+    <linearGradient id="tm5Rim" x1="64" y1="40" x2="448" y2="472" gradientUnits="userSpaceOnUse">
+      
+      <stop offset="0%" stop-color="#D1FAE5"/>
+      <stop offset="30%" stop-color="#50FA7B"/>
+      <stop offset="68%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#8BE9FD"/>
+    </linearGradient>
+    <linearGradient id="tm5Track" x1="0" y1="30" x2="0" y2="482" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.92"/>
+    </linearGradient>
+    <radialGradient id="tm5Chamber" cx="256" cy="148" r="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E2420"/>
+      <stop offset="48%" stop-color="#0E111A"/>
+      <stop offset="100%" stop-color="#07080B"/>
+    </radialGradient>
+    <linearGradient id="tm5Inner" x1="80" y1="60" x2="432" y2="452" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#50FA7B" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#50FA7B" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="tm5Sweep" x1="256" y1="256" x2="365" y2="145" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#50FA7B" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#8BE9FD" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#8BE9FD" stop-opacity="0.02"/>
+    </linearGradient>
+    <radialGradient id="tm5Ping" cx="318" cy="196" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#50FA7B" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#50FA7B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M 235.22 44.00 Q 256.00 32.00 276.78 44.00 L 429.21 132.00 Q 449.99 144.00 449.99 168.00 L 449.99 344.00 Q 449.99 368.00 429.21 380.00 L 276.78 468.00 Q 256.00 480.00 235.22 468.00 L 82.79 380.00 Q 62.01 368.00 62.01 344.00 L 62.01 168.00 Q 62.01 144.00 82.79 132.00 Z" fill="#05070B" stroke="url(#tm5Track)" stroke-width="2"/>
+  <path d="M 238.68 56.00 Q 256.00 46.00 273.32 56.00 L 420.54 141.00 Q 437.87 151.00 437.87 171.00 L 437.87 341.00 Q 437.87 361.00 420.54 371.00 L 273.32 456.00 Q 256.00 466.00 238.68 456.00 L 91.46 371.00 Q 74.13 361.00 74.13 341.00 L 74.13 171.00 Q 74.13 151.00 91.46 141.00 Z" fill="url(#tm5Chamber)" stroke="url(#tm5Rim)" stroke-width="14"/>
+  <path d="M 242.14 72.00 Q 256.00 64.00 269.86 72.00 L 408.42 152.00 Q 422.28 160.00 422.28 176.00 L 422.28 336.00 Q 422.28 352.00 408.42 360.00 L 269.86 440.00 Q 256.00 448.00 242.14 440.00 L 103.58 360.00 Q 89.72 352.00 89.72 336.00 L 89.72 176.00 Q 89.72 160.00 103.58 152.00 Z" fill="none" stroke="url(#tm5Inner)" stroke-width="1.8"/>
+  <!-- Anillos concÃ©ntricos de alcance radar -->
+  <circle cx="256" cy="256" r="130" fill="#060B0F" stroke="#50FA7B" stroke-width="5" stroke-opacity="0.45"/>
+  <circle cx="256" cy="256" r="88" fill="none" stroke="#8BE9FD" stroke-width="3" stroke-opacity="0.35"/>
+  <circle cx="256" cy="256" r="46" fill="none" stroke="#50FA7B" stroke-width="3" stroke-opacity="0.35"/>
+  <!-- Mira en cruz ortogonal -->
+  <line x1="126" y1="256" x2="386" y2="256" stroke="#8BE9FD" stroke-width="2" stroke-opacity="0.28"/>
+  <line x1="256" y1="126" x2="256" y2="386" stroke="#8BE9FD" stroke-width="2" stroke-opacity="0.28"/>
+  <!-- CuÃ±a de barrido sonar (62 grados en cuadrante superior derecho) -->
+  <path d="M 256 256 L 256 126 A 130 130 0 0 1 372 196 Z" fill="url(#tm5Sweep)"/>
+  <!-- Brazo principal del barrido -->
+  <line x1="256" y1="256" x2="372" y2="196" stroke="#50FA7B" stroke-width="7" stroke-linecap="round"/>
+  <!-- Blips de servicios vivos detectados -->
+  <circle cx="318" cy="196" r="24" fill="url(#tm5Ping)"/>
+  <circle cx="318" cy="196" r="8" fill="#F8F8F2"/>
+  <circle cx="198" cy="212" r="7" fill="#8BE9FD"/>
+  <circle cx="212" cy="316" r="6" fill="#50FA7B"/>
+  <!-- Eje central -->
+  <circle cx="256" cy="256" r="14" fill="#07080B" stroke="#F8F8F2" stroke-width="5"/>
+</svg>

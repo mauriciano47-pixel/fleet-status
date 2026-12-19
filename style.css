@@ -66,10 +66,20 @@ body {
 }
 
 .masthead-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-mono);
   font-size: 0.76rem;
   letter-spacing: 0.06em;
   color: var(--text-muted);
+}
+
+.masthead-logo {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: block;
 }
 
 .masthead-nav {
