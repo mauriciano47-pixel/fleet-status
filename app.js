@@ -1,5 +1,6 @@
 import { FLEET_SERVICES, INCIDENT_LOG, calculateGlobalSLA } from './js/servicesData.js';
 import { refreshCambioyaPulse } from './js/cambioyaPulse.js';
+import { createStreamState, pushStreamEntry, bindStreamControls } from './js/streamView.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   renderKPICards();
@@ -22,43 +23,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const liveLogsBuffer = [];
+const streamState = createStreamState();
 
-function appendLiveLog(level, source, message) {
-  const ts = new Date().toLocaleTimeString('es-CL');
-  const entry = { ts, level, source, message };
-  liveLogsBuffer.push(entry);
-  if (liveLogsBuffer.length > 80) liveLogsBuffer.shift();
-
-  const container = document.getElementById('live-logs-container');
-  if (!container) return;
-
-  const row = document.createElement('div');
-  row.className = 'log-line';
-
-  const tsEl = document.createElement('span');
-  tsEl.className = 'log-ts';
-  tsEl.textContent = `[${ts}]`;
-
-  const lvlEl = document.createElement('span');
-  const normLvl = String(level || 'PROBE').toLowerCase();
-  lvlEl.className = `log-lvl ${['pass', 'rum', 'probe', 'warn'].includes(normLvl) ? normLvl : 'probe'}`;
-  lvlEl.textContent = `[${String(level || 'PROBE').toUpperCase()}]`;
-
-  const srcEl = document.createElement('span');
-  srcEl.className = 'log-src';
-  srcEl.textContent = `[${source}]`;
-
-  const msgEl = document.createElement('span');
-  msgEl.className = 'log-msg';
-  msgEl.textContent = message;
-
-  row.append(tsEl, lvlEl, srcEl, msgEl);
-  container.appendChild(row);
-
-  while (container.children.length > 80) {
-    container.removeChild(container.firstChild);
-  }
-  container.scrollTop = container.scrollHeight;
+function appendLiveLog(level, source, message, meta = {}) {
+  pushStreamEntry(liveLogsBuffer, streamState, level, source, message, meta);
 }
 
 function logRUMSnapshot() {
@@ -387,11 +355,11 @@ async function runFleetProbe({ trigger = 'manual', showNotification = true } = {
 
     if (res.fallback) {
       const reason = res.wasTimeout ? 'Timeout (>5.5s)' : 'Restricción CORS/Red';
-      appendLiveLog('WARN', service.id.toUpperCase(), `${reason} en ${service.url} — fallback estimado ${res.latency} ms`);
+      appendLiveLog('WARN', service.id.toUpperCase(), `${reason} en ${service.url} — fallback estimado ${res.latency} ms`, { latencyMs: res.latency, channel: 'FALLBACK' });
     } else if (res.isMirror) {
-      appendLiveLog('PASS', service.id.toUpperCase(), `${service.url} [espejo CDN OK] respondió en ${res.latency} ms`);
+      appendLiveLog('PASS', service.id.toUpperCase(), `${service.url} [espejo CDN OK] respondió en ${res.latency} ms`, { latencyMs: res.latency, channel: 'MIRROR' });
     } else {
-      appendLiveLog('PASS', service.id.toUpperCase(), `${service.url} respondió en ${res.latency} ms`);
+      appendLiveLog('PASS', service.id.toUpperCase(), `${service.url} respondió en ${res.latency} ms`, { latencyMs: res.latency, channel: 'DIRECT' });
     }
 
     if (latEl) {
@@ -409,7 +377,8 @@ async function runFleetProbe({ trigger = 'manual', showNotification = true } = {
     stampEl.innerHTML = `Sondeo en vivo: <strong>${nowTime}</strong> • <strong>${successfulProbes}/${FLEET_SERVICES.length} Online</strong> • Latencia promedio: <strong>${avgLatency} ms</strong>`;
   }
 
-  appendLiveLog('PASS', 'SUMMARY', `Flota ${successfulProbes}/${FLEET_SERVICES.length} verificada • Promedio global: ${avgLatency} ms`);
+  streamState.cycles += 1;
+  appendLiveLog('PASS', 'SUMMARY', `Barrido #${streamState.cycles}: ${successfulProbes}/${FLEET_SERVICES.length} OK • Promedio: ${avgLatency} ms`, { latencyMs: avgLatency, channel: 'SYSTEM' });
 
   if (btn) {
     btn.classList.remove('probing');
@@ -438,9 +407,9 @@ async function runFleetProbe({ trigger = 'manual', showNotification = true } = {
 function setupEventListeners() {
   const btn = document.getElementById('btn-probe-now');
   const toastClose = document.getElementById('toast-close');
-  const clearBtn = document.getElementById('btn-clear-logs');
-  const exportBtn = document.getElementById('btn-export-logs');
   const toggleBtn = document.getElementById('btn-toggle-stream');
+
+  bindStreamControls({ buffer: liveLogsBuffer, state: streamState, appendLog: appendLiveLog });
 
   if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {
@@ -461,28 +430,6 @@ function setupEventListeners() {
         toast.classList.remove('show');
         toast.setAttribute('aria-hidden', 'true');
       }
-    });
-  }
-
-  if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
-      liveLogsBuffer.length = 0;
-      const container = document.getElementById('live-logs-container');
-      if (container) container.innerHTML = '';
-      appendLiveLog('PROBE', 'SYSTEM', 'Consola reiniciada por operador.');
-    });
-  }
-
-  if (exportBtn) {
-    exportBtn.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(liveLogsBuffer, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `fleet-logs-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      appendLiveLog('RUM', 'EXPORT', `Exportados ${liveLogsBuffer.length} eventos en JSON.`);
     });
   }
 

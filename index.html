@@ -152,8 +152,8 @@
       </div>
     </section>
 
-    <!-- Consola de Registro de Flujo y Logs en Vivo -->
-    <section class="live-logs-section" aria-labelledby="sec-live-logs">
+    <!-- Consola de Registro de Flujo y Logs en Vivo (Ampliada) -->
+    <section class="live-logs-section" id="live-logs-section" aria-labelledby="sec-live-logs">
       <div class="live-logs-header">
         <div class="live-logs-title-wrap">
           <span class="pulse-dot stream-breathing" id="live-stream-dot" aria-hidden="true"></span>
@@ -162,10 +162,56 @@
         </div>
         <div class="live-logs-actions">
           <button type="button" class="btn-log-ctrl active-stream" id="btn-toggle-stream" aria-label="Pausar o reanudar flujo continuo">Pausar Flujo</button>
+          <button type="button" class="btn-log-ctrl active-stream" id="btn-toggle-autoscroll" aria-pressed="true" aria-label="Activar o desactivar desplazamiento automático">Auto-Scroll</button>
+          <button type="button" class="btn-log-ctrl" id="btn-expand-logs" aria-expanded="false" aria-label="Ampliar o compactar consola de flujo">Ampliar</button>
           <button type="button" class="btn-log-ctrl" id="btn-export-logs" aria-label="Descargar logs en vivo">Exportar JSON</button>
           <button type="button" class="btn-log-ctrl" id="btn-clear-logs" aria-label="Limpiar consola de logs">Limpiar</button>
         </div>
       </div>
+
+      <!-- Métricas de Flujo en Tiempo Real -->
+      <div class="stream-metrics-bar" id="live-stream-metrics" aria-label="Resumen numérico del flujo en vivo">
+        <div class="stream-stat">
+          <span class="stream-stat-label">BUFFER</span>
+          <strong class="stream-stat-val" id="stream-stat-total">0/250</strong>
+        </div>
+        <div class="stream-stat">
+          <span class="stream-stat-label">PASS</span>
+          <strong class="stream-stat-val text-emerald" id="stream-stat-pass">0</strong>
+        </div>
+        <div class="stream-stat">
+          <span class="stream-stat-label">ALERTAS / FALLBACK</span>
+          <strong class="stream-stat-val text-rose" id="stream-stat-warn">0</strong>
+        </div>
+        <div class="stream-stat">
+          <span class="stream-stat-label">RTT PROMEDIO</span>
+          <strong class="stream-stat-val text-cyan" id="stream-stat-rtt">-- ms</strong>
+        </div>
+        <div class="stream-stat">
+          <span class="stream-stat-label">BARRIDOS</span>
+          <strong class="stream-stat-val" id="stream-stat-cycles">0</strong>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros por Nivel -->
+      <div class="stream-filter-bar" role="group" aria-label="Filtrar eventos por nivel">
+        <button type="button" class="stream-filter-btn active" data-filter="ALL">Todos</button>
+        <button type="button" class="stream-filter-btn" data-filter="PASS">PASS</button>
+        <button type="button" class="stream-filter-btn" data-filter="PROBE">PROBE</button>
+        <button type="button" class="stream-filter-btn" data-filter="RUM">RUM</button>
+        <button type="button" class="stream-filter-btn" data-filter="WARN">WARN</button>
+      </div>
+
+      <!-- Encabezado de Columnas de Flujo -->
+      <div class="log-columns-header" aria-hidden="true">
+        <span>HORA</span>
+        <span>NIVEL</span>
+        <span>ORIGEN</span>
+        <span>RTT</span>
+        <span>CANAL</span>
+        <span>DETALLE DEL FLUJO</span>
+      </div>
+
       <div class="live-logs-terminal" id="live-logs-container" role="log" aria-live="polite" aria-label="Flujo de eventos y latencias en tiempo real">
         <!-- Eventos poblados dinámicamente por app.js -->
       </div>

@@ -132,3 +132,16 @@ test('14. Resiliencia de Sondeo de Red: Timeout de 5500ms y soporte de conmutaci
   assert.match(appCode, /5500/, 'app.js debe configurar un timeout resiliente de 5500ms para evitar falsos positivos');
   assert.match(appCode, /mirrorUrl/, 'app.js debe soportar conmutación a espejo CDN ante fallos o latencias frías');
 });
+
+test('16. Consola de Flujo Ampliada: Métricas en vivo, filtros, columnas y buffer 250', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('./index.html', 'utf8');
+  const { MAX_STREAM_BUFFER, extractLatencyMs, classifyChannel } = await import('../js/streamView.js');
+  assert.equal(MAX_STREAM_BUFFER, 250);
+  assert.equal(extractLatencyMs('https://x respondió en 47 ms'), 47);
+  assert.equal(classifyChannel('PASS', 'APP', 'ok [espejo CDN OK]'), 'MIRROR');
+  assert.match(html, /id="live-stream-metrics"/);
+  assert.match(html, /id="btn-expand-logs"/);
+  assert.match(html, /id="btn-toggle-autoscroll"/);
+  assert.match(html, /data-filter="WARN"/);
+});

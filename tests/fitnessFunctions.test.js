@@ -18,7 +18,7 @@ test('Fitness 1: Presupuesto Estricto de Rendimiento (Performance Budget)', () =
 });
 
 test('Fitness 2: Control Anti-God File (Módulos JS <= 500 líneas)', () => {
-  const files = ['app.js', 'js/servicesData.js', 'js/rumBeacon.js', 'js/cambioyaPulse.js'];
+  const files = ['app.js', 'js/servicesData.js', 'js/rumBeacon.js', 'js/cambioyaPulse.js', 'js/streamView.js'];
   for (const f of files) {
     const lines = fs.readFileSync(path.resolve(f), 'utf8').split(/\r?\n/).length;
     assert.ok(lines <= 500, `${f} supera el límite modular de 500 líneas (${lines})`);
@@ -26,7 +26,7 @@ test('Fitness 2: Control Anti-God File (Módulos JS <= 500 líneas)', () => {
 });
 
 test('Fitness 3: Cero Secretos Expuestos (Zero-Leakage) en Código Cliente', () => {
-  const files = ['index.html', 'app.js', 'js/servicesData.js', 'js/rumBeacon.js', 'js/cambioyaPulse.js'];
+  const files = ['index.html', 'app.js', 'js/servicesData.js', 'js/rumBeacon.js', 'js/cambioyaPulse.js', 'js/streamView.js'];
   for (const f of files) {
     const raw = fs.readFileSync(path.resolve(f), 'utf8');
     assert.doesNotMatch(raw, /(?:sk_live|ghp_|AIza)[0-9a-zA-Z-_]{10,}/, `Posible secreto en ${f}`);
